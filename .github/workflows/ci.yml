@@ -45,3 +45,5 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
       - run: mvn --batch-mode --no-transfer-progress verify
+      - name: Build backend deployment image
+        run: docker build --tag deskdrop-backend:ci .
