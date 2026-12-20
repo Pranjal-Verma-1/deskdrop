@@ -2,6 +2,16 @@
 
 DeskDrop lets teams find and reserve meeting rooms, desks, and shared equipment. This project includes the React 19 frontend and the Java 21 Spring Boot backend, which stores workspace data in MongoDB.
 
+## Use DeskDrop online
+
+[Open DeskDrop](https://deskdrop-booking.vercel.app). Choose **Create a workspace** to set up a new workspace, or sign in to your production account.
+
+1. As a workspace owner, open **Resource directory → Add resource** to add a desk, room, or equipment.
+2. Open a resource, choose a time slot, and confirm the booking.
+3. Use **My bookings** to check in, check out, or cancel a reservation.
+
+Production uses a separate database from the pilot. Email invitations are currently disabled. The free API service can take longer to respond after a period of inactivity. [Production API health](https://deskdrop-production-api.onrender.com/actuator/health)
+
 ## Run the full application
 
 Use JDK 21, Maven 3.9+, and Node.js 20.19+ or 22.12+. The commands below use Bash and start in the extracted `DeskDrop` directory. Use Docker Compose for the included database, or point `MONGO_URI` at an existing MongoDB 7+ instance.
