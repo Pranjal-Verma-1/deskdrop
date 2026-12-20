@@ -47,6 +47,8 @@ export function useWorkspace(session, expire) {
     () => createClient(apiBase, session?.token, orgId, expire),
     [orgId, session?.token, expire],
   );
+  const membersPath = "/organizations/current/members";
+  const listMembers = useCallback(() => client(membersPath), [client]);
   const key = live
     ? "deskdrop.saved." + apiBase + "." + session?.user?._id + "." + orgId
     : "deskdrop.saved.demo";
@@ -219,6 +221,11 @@ export function useWorkspace(session, expire) {
     transition,
     markRead,
     addResource,
+    getAccount: () => client("/auth/me"),
+    listMembers,
+    addMember: (email, role) => client(membersPath, "POST", { email, role }),
+    updateMember: (id, role) => client(membersPath + "/" + id, "PATCH", { role }),
+    removeMember: (id) => client(membersPath + "/" + id, "DELETE"),
     loading,
     error,
     refresh,

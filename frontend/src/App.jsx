@@ -19,6 +19,7 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  Users,
   X,
 } from "lucide-react";
 import { apiBase } from "./api.js";
@@ -47,6 +48,7 @@ import {
   Modal,
   ResourceCard,
 } from "./ui.jsx";
+import { WorkspaceMembers } from "./WorkspaceMembers.jsx";
 import { getSession, keepSession, useWorkspace } from "./workspace.js";
 
 const pages = {
@@ -55,6 +57,7 @@ const pages = {
   bookings: "My bookings",
   saved: "Saved resources",
   notifications: "Notifications",
+  members: "Manage members",
 };
 const navIcons = {
   overview: LayoutGrid,
@@ -62,6 +65,7 @@ const navIcons = {
   bookings: CalendarDays,
   saved: Bookmark,
   notifications: Bell,
+  members: Users,
 };
 const getPage = () =>
   Object.hasOwn(pages, location.hash.slice(1))
@@ -103,6 +107,8 @@ function Workspace({ session, changeSession, expire }) {
     [modal, setModal] = useState(null),
     [menu, setMenu] = useState(false),
     [toast, setToast] = useState("");
+  const [workspaceChoices, setWorkspaceChoices] = useState(null);
+  const [workspaceChoicesError, setWorkspaceChoicesError] = useState("");
   const filterRef = useRef(null),
     timer = useRef(null);
   const close = () => setModal(null);
@@ -207,6 +213,7 @@ function Workspace({ session, changeSession, expire }) {
     bookings: "Manage your reservations and check in to your workspace.",
     saved: "Your bookmarked spaces and equipment.",
     notifications: "Updates about your resources and reservations.",
+    members: "Manage access to " + w.org.name + ".",
   };
   const bookList =
     period === "Upcoming"
@@ -279,9 +286,18 @@ function Workspace({ session, changeSession, expire }) {
         </div>
         <button
           className="org-switch"
-          onClick={() => {
+          onClick={async () => {
             setMenu(false);
             setModal({ kind: "org" });
+            setWorkspaceChoices(null);
+            setWorkspaceChoicesError("");
+            if (!w.live) return;
+            try {
+              const { organizations } = await w.getAccount();
+              setWorkspaceChoices(organizations);
+            } catch (error) {
+              setWorkspaceChoicesError(error.message);
+            }
           }}
         >
           <span className="org-icon">
@@ -298,6 +314,7 @@ function Workspace({ session, changeSession, expire }) {
           {["overview", "resources", "bookings", "saved"].map(nav)}
           <div className="nav-separator" />
           {nav("notifications")}
+          {admin && nav("members")}
         </nav>
         <div className="side-bottom">
           <button
@@ -657,6 +674,16 @@ function Workspace({ session, changeSession, expire }) {
                   )}
                 </section>
               )}
+              {page === "members" && (admin ? (
+                <WorkspaceMembers
+                  listMembers={w.listMembers}
+                  addMember={w.addMember}
+                  updateMember={w.updateMember}
+                  removeMember={w.removeMember}
+                  user={w.user}
+                  canManageAdmins={w.org.role === "OWNER" || w.user.role === "ADMIN"}
+                />
+              ) : <Empty title="Workspace admin access required" />)}
               {page === "notifications" && (
                 <Alerts notifications={w.notifications} readAll={readAll} />
               )}
@@ -727,16 +754,15 @@ function Workspace({ session, changeSession, expire }) {
       {modal?.kind === "org" && (
         <Modal title="Your workspaces" onClose={close}>
           <div className="detail-body">
-            {(session?.organizations?.length
-              ? session.organizations
-              : [w.org]
-            ).map((o) => (
+            {w.live && !workspaceChoices && !workspaceChoicesError && <p role="status">Loading workspaces…</p>}
+            {workspaceChoicesError && <p className="error" role="alert">{workspaceChoicesError}</p>}
+            {(workspaceChoices || (w.live ? [] : [w.org])).map((o) => (
               <button
                 className="workspace-choice"
                 key={o._id}
                 onClick={() => {
                   if (w.live && o._id !== w.org._id)
-                    changeSession({ ...session, activeOrganization: o });
+                    changeSession({ ...session, organizations: workspaceChoices, activeOrganization: o });
                   close();
                 }}
               >
