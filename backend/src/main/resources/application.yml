@@ -23,6 +23,7 @@ spring:
             enable: ${SMTP_STARTTLS:false}
 
 app:
+  legacy-workspace-auto-join: ${LEGACY_WORKSPACE_AUTO_JOIN:true}
   jwt:
     # Development-only fallback. Set a unique, random 64+ character value in production.
     secret: ${JWT_SECRET}

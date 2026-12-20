@@ -1,5 +1,6 @@
 package com.deskdrop.user;
 
+import com.deskdrop.api.ApiException;
 import com.deskdrop.organization.Organization;
 import com.deskdrop.organization.OrganizationMemberRepository;
 import com.deskdrop.organization.OrganizationRepository;
@@ -7,6 +8,7 @@ import com.deskdrop.security.DeskDropPrincipal;
 import com.deskdrop.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +19,20 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class AuthControllerTest {
+    @Test
+    void strictRegistrationRequiresWorkspaceBeforeWritingUser() {
+        UserRepository users = mock(UserRepository.class);
+        OrganizationRepository organizations = mock(OrganizationRepository.class);
+        AuthController controller = new AuthController(users, organizations, null, null, null);
+        ReflectionTestUtils.setField(controller, "legacyWorkspaceAutoJoin", false);
+
+        ApiException error = assertThrows(ApiException.class, () -> controller.register(Map.of(
+                "name", "New User", "email", "new@example.test", "password", "ValidPass@123")));
+
+        assertEquals("Workspace name is required", error.getMessage());
+        verifyNoInteractions(users, organizations);
+    }
+
     @Test
     void profileUpdateReturnsFrontendExpectedNestedUser() {
         UserRepository users = mock(UserRepository.class);

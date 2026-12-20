@@ -9,6 +9,7 @@ import com.deskdrop.organization.OrganizationRepository;
 import com.deskdrop.security.DeskDropPrincipal;
 import com.deskdrop.security.JwtService;
 import com.deskdrop.tenant.TenantResolver;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,6 +33,9 @@ public class AuthController {
     private final PasswordEncoder passwords;
     private final JwtService jwt;
 
+    @Value("${app.legacy-workspace-auto-join:true}")
+    private boolean legacyWorkspaceAutoJoin = true;
+
     public AuthController(UserRepository users, OrganizationRepository organizations,
                           OrganizationMemberRepository memberships, PasswordEncoder passwords, JwtService jwt) {
         this.users = users; this.organizations = organizations; this.memberships = memberships;
@@ -47,6 +51,8 @@ public class AuthController {
         String organizationName = string(body, "organizationName");
         if (name == null || name.isBlank() || email == null || password == null || password.isBlank())
             throw ApiException.badRequest("Please provide name, email, and password");
+        if (!legacyWorkspaceAutoJoin && (organizationName == null || organizationName.isBlank()))
+            throw ApiException.badRequest("Workspace name is required");
         if (confirmPassword != null && !password.equals(confirmPassword)) throw ApiException.badRequest("Passwords do not match");
         if (!EMAIL.matcher(email).matches()) throw ApiException.badRequest("Please provide a valid email address");
         List<String> errors = PasswordRules.errors(password);

@@ -7,6 +7,7 @@ import com.deskdrop.organization.OrganizationMemberRepository;
 import com.deskdrop.organization.OrganizationRepository;
 import com.deskdrop.security.DeskDropPrincipal;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +17,9 @@ import java.util.List;
 public class TenantResolver {
     private final OrganizationRepository organizations;
     private final OrganizationMemberRepository memberships;
+
+    @Value("${app.legacy-workspace-auto-join:true}")
+    private boolean legacyWorkspaceAutoJoin = true;
 
     public TenantResolver(OrganizationRepository organizations, OrganizationMemberRepository memberships) {
         this.organizations = organizations;
@@ -47,7 +51,7 @@ public class TenantResolver {
                     break;
                 }
             }
-            if (org == null) {
+            if (org == null && legacyWorkspaceAutoJoin) {
                 org = getDefaultOrganization();
                 if (org != null) {
                     // Node's tenant middleware links legacy users to the default workspace.
@@ -55,7 +59,7 @@ public class TenantResolver {
                     membership = ensureDefaultMembership(org.getId(), principal);
                 }
             }
-        } else {
+        } else if (legacyWorkspaceAutoJoin) {
             org = getDefaultOrganization();
         }
 
