@@ -1,0 +1,59 @@
+# DeskDrop
+
+DeskDrop lets teams find and reserve meeting rooms, desks, and shared equipment. This project includes the React 19 frontend and the Java 21 Spring Boot backend, which stores workspace data in MongoDB.
+
+## Run the full application
+
+Use JDK 21, Maven 3.9+, and Node.js 20.19+ or 22.12+. The commands below use Bash and start in the extracted `DeskDrop` directory. Use Docker Compose for the included database, or point `MONGO_URI` at an existing MongoDB 7+ instance.
+
+### Start MongoDB and the API
+
+```sh
+docker compose -f backend/docker-compose.mongo.yml up -d
+cd backend
+cp .env.example .env
+```
+
+Set `JWT_SECRET` in `backend/.env` to a new random secret. You can generate one with `openssl rand -hex 32`. The default database URL matches the included Compose file. Then run the following command from `backend`.
+
+```sh
+bash run-local.sh
+```
+
+Leave this terminal running. Check the API at <http://localhost:8080/health>.
+
+### Start the frontend
+
+In a second terminal, start in the extracted project root.
+
+```sh
+cd frontend
+cp .env.example .env.local
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5173>. On a fresh database, select **Create a workspace**, register an owner account, then use **Resource directory → Add resource** to create your first bookable item. Choose the resource, select an available time, and confirm the booking. Use **My bookings** for check-in, check-out, and cancellation.
+
+The frontend reads `VITE_API_BASE_URL` at startup and build time. The example points to `http://localhost:8080/api`. To try the browser-only demo, leave the variable empty and restart Vite. If you change the frontend origin, update `CLIENT_URL` and `FRONTEND_URL` in the backend configuration.
+
+## Tests and production builds
+
+Run each command from the project root.
+
+```sh
+(cd frontend && npm ci && npm test && npm run build)
+(cd backend && mvn clean package)
+```
+
+Vite writes the frontend to `frontend/dist/`. Maven runs the backend tests and creates `backend/target/deskdrop-backend-1.0.0.jar`. To launch the JAR, supply the same environment variables used by the local run script.
+
+## Project contents
+
+| Location | Contents |
+| --- | --- |
+| `frontend/` | React screens, API client, sample workspace, bundled images, tests, and npm lockfile |
+| `backend/` | Spring controllers, models, security, MongoDB repositories, tests, Maven build, and MongoDB Compose file |
+| `docs/migration/` | Original migration notes and patch reports, retained for historical reference |
+
+See `frontend/README.md` for current frontend behavior and `backend/README.md` for API routes. The frontend uses authenticated REST requests and periodically refreshes bookings and notifications. The backend also includes its Socket.IO gateway.

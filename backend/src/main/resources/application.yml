@@ -1,0 +1,56 @@
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: deskdrop-backend
+  mongodb:
+    uri: ${MONGO_URI:mongodb://127.0.0.1:27017/deskdrop}
+  data:
+    mongodb:
+      auto-index-creation: true
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASS:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_STARTTLS:false}
+
+app:
+  jwt:
+    # Development-only fallback. Set a unique, random 64+ character value in production.
+    secret: ${JWT_SECRET}
+    expiration: ${JWT_EXPIRATION_MS:604800000}
+  cors:
+    allowed-origins: ${CLIENT_URL:http://localhost:5173},${FRONTEND_URL:http://localhost:5173}
+    socket-origin: ${CLIENT_URL:http://localhost:5173}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  cron-secret: ${CRON_SECRET:}
+  invitation:
+    expires-days: ${INVITATION_EXPIRES_DAYS:7}
+    preview-enabled: ${INVITATION_PREVIEW_ENABLED:false}
+    from: ${SMTP_FROM:no-reply@deskdrop.local}
+  socket:
+    enabled: ${SOCKET_ENABLED:true}
+    port: ${SOCKET_PORT:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    com.deskdrop: INFO
+    org.springframework.security: WARN

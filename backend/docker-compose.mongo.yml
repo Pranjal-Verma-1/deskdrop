@@ -1,0 +1,12 @@
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: deskdrop-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - deskdrop-mongo-data:/data/db
+
+volumes:
+  deskdrop-mongo-data:
