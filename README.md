@@ -10,7 +10,15 @@ DeskDrop lets teams find and reserve meeting rooms, desks, and shared equipment.
 2. Open a resource, choose a time slot, and confirm the booking.
 3. Use **My bookings** to check in, check out, or cancel a reservation.
 
-Production uses a separate database from the pilot. Email invitations are currently disabled. The free API service can take longer to respond after a period of inactivity. [Production API health](https://deskdrop-production-api.onrender.com/actuator/health)
+Production uses a separate database from the pilot. Workspace admins can create shareable invite links. Automatic email delivery requires SMTP configuration. The free API service can take longer to respond after a period of inactivity. [Production API health](https://deskdrop-production-api.onrender.com/actuator/health)
+
+## How DeskDrop works
+
+A workspace is a team's space. Its owner adds desks and meeting rooms from **Resource directory**. In **Invitations**, the owner creates a link and shares it with a teammate. The teammate opens the link, joins the workspace and chooses an available slot. **Manage members** changes team access, and **Booking analytics** shows counts and upcoming reservations.
+
+The React frontend sends authenticated requests to the Spring Boot API. The API checks that the user belongs to the workspace and has the right role. It then checks for overlapping reservations and stores accepted bookings in MongoDB. An authenticated event stream asks open pages to refresh when a booking or notification changes. Periodic refresh covers disconnected clients.
+
+**Platform admin** is for accounts granted the global platform role by the operator. Workspace owners manage their own team. Platform admins can review and suspend workspaces across the installation.
 
 ## Run the full application
 

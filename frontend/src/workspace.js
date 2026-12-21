@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLiveUpdates } from "./liveUpdates.js";
 import { apiBase, createClient } from "./api.js";
 import {
   activeBooking,
@@ -83,6 +84,7 @@ export function useWorkspace(session, expire) {
       if (seq.current === n) setLoading(false);
     }
   }, [client, live]);
+  useLiveUpdates(apiBase, session?.token, orgId, refresh);
   useEffect(() => {
     refresh();
     const update = () => {
@@ -221,6 +223,7 @@ export function useWorkspace(session, expire) {
     transition,
     markRead,
     addResource,
+    adminRequest: client,
     getAccount: () => client("/auth/me"),
     listMembers,
     addMember: (email, role) => client(membersPath, "POST", { email, role }),

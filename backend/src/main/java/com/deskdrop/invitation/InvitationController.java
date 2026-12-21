@@ -109,6 +109,14 @@ public class InvitationController {
         String role = text(body, "role") == null ? "MEMBER" : text(body, "role").toUpperCase(Locale.ROOT);
         if (!INVITATION_ROLES.contains(role)) throw ApiException.badRequest("Invitations can only be issued for ADMIN or MEMBER roles");
 
+        String delivery = text(body, "delivery");
+        boolean shareLink = "LINK".equalsIgnoreCase(delivery);
+        if (delivery != null && !shareLink && !"EMAIL".equalsIgnoreCase(delivery))
+            throw ApiException.badRequest("Invalid invitation delivery method");
+        if (!shareLink && !isMailConfigured() && !previewEnabled)
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Email delivery is not configured. Choose Copy invite link instead.");
+
         User existingUser = users.findByEmailIgnoreCase(email).orElse(null);
         if (existingUser != null && memberships.findByOrganizationIdAndUserId(tenant.organizationId(), existingUser.getId()).isPresent()) {
             throw ApiException.badRequest("User " + email + " is already a member of this workspace");
@@ -133,6 +141,12 @@ public class InvitationController {
         invitation = invitations.save(invitation);
 
         String invitationUrl = frontendUrl + "/invitations/accept?token=" + rawToken;
+        if (shareLink) {
+            String shareUrl = frontendUrl + "/invitations/accept#token=" + rawToken;
+            return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(
+                    "Invitation link created", ApiResponse.map("invitation", publicInvitation(invitation, null),
+                            "deliveryMethod", "LINK", "invitationUrl", shareUrl)));
+        }
         if (isMailConfigured()) {
             try {
                 Organization org = tenant.organization();

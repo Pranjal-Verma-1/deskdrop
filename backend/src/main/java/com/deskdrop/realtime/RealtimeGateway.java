@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class RealtimeGateway {
     private static final Logger log = LoggerFactory.getLogger(RealtimeGateway.class);
+    private final WorkspaceEventStream workspaceEvents;
     private final JwtService jwtService;
     private final UserRepository users;
     private final OrganizationRepository organizations;
@@ -34,11 +35,12 @@ public class RealtimeGateway {
     private SocketIOServer server;
     private final Map<UUID, String> authenticatedUsers = new ConcurrentHashMap<>();
 
-    public RealtimeGateway(JwtService jwtService, UserRepository users,
+    public RealtimeGateway(WorkspaceEventStream workspaceEvents, JwtService jwtService, UserRepository users,
                            OrganizationRepository organizations, OrganizationMemberRepository memberships,
                            @Value("${app.socket.enabled:true}") boolean enabled,
                            @Value("${app.socket.port:8081}") int port,
                            @Value("${app.cors.socket-origin:http://localhost:5173}") String allowedOrigin) {
+        this.workspaceEvents = workspaceEvents;
         this.jwtService = jwtService;
         this.users = users;
         this.organizations = organizations;
@@ -106,14 +108,17 @@ public class RealtimeGateway {
     }
 
     public void emitOrganization(String organizationId, String event, Object payload) {
+        workspaceEvents.notifyOrganization(organizationId);
         if (server != null && organizationId != null) server.getRoomOperations("org:" + organizationId).sendEvent(event, payload);
     }
 
     public void emitUser(String userId, String event, Object payload) {
+        workspaceEvents.notifyUser(userId);
         if (server != null && userId != null) server.getRoomOperations("user:" + userId).sendEvent(event, payload);
     }
 
     public void suspendOrganization(String organizationId) {
+        workspaceEvents.notifyOrganization(organizationId);
         if (server == null || organizationId == null) return;
         String room = "org:" + organizationId;
         server.getRoomOperations(room).sendEvent("org:suspended", Map.of(

@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
+  ChartNoAxesColumn,
+  MailPlus,
+  Shield,
   Bookmark,
   Building2,
   CalendarCheck,
@@ -48,6 +51,7 @@ import {
   Modal,
   ResourceCard,
 } from "./ui.jsx";
+import { AcceptInvitation, BookingAnalytics, PlatformAdmin, WorkspaceInvitations } from "./AdminPages.jsx";
 import { WorkspaceMembers } from "./WorkspaceMembers.jsx";
 import { getSession, keepSession, useWorkspace } from "./workspace.js";
 
@@ -58,6 +62,9 @@ const pages = {
   saved: "Saved resources",
   notifications: "Notifications",
   members: "Manage members",
+  analytics: "Booking analytics",
+  invitations: "Invitations",
+  platform: "Platform admin",
 };
 const navIcons = {
   overview: LayoutGrid,
@@ -66,6 +73,9 @@ const navIcons = {
   saved: Bookmark,
   notifications: Bell,
   members: Users,
+  analytics: ChartNoAxesColumn,
+  invitations: MailPlus,
+  platform: Shield,
 };
 const getPage = () =>
   Object.hasOwn(pages, location.hash.slice(1))
@@ -86,6 +96,8 @@ export default function App() {
     setSession(value);
   }, []);
   const expire = useCallback(() => changeSession(null), [changeSession]);
+  if (apiBase && location.pathname === "/invitations/accept")
+    return <AcceptInvitation onAccept={changeSession} />;
   if (apiBase && !session) return <AuthScreen onLogin={changeSession} />;
   return (
     <Workspace
@@ -214,6 +226,9 @@ function Workspace({ session, changeSession, expire }) {
     saved: "Your bookmarked spaces and equipment.",
     notifications: "Updates about your resources and reservations.",
     members: "Manage access to " + w.org.name + ".",
+    analytics: "Reservations and resource usage in " + w.org.name + ".",
+    invitations: "Invite teammates to " + w.org.name + ".",
+    platform: "Monitor and manage DeskDrop workspaces.",
   };
   const bookList =
     period === "Upcoming"
@@ -314,7 +329,8 @@ function Workspace({ session, changeSession, expire }) {
           {["overview", "resources", "bookings", "saved"].map(nav)}
           <div className="nav-separator" />
           {nav("notifications")}
-          {admin && nav("members")}
+          {admin && ["members", "analytics", "invitations"].map(nav)}
+          {w.live && w.user.role === "ADMIN" && nav("platform")}
         </nav>
         <div className="side-bottom">
           <button
@@ -674,6 +690,9 @@ function Workspace({ session, changeSession, expire }) {
                   )}
                 </section>
               )}
+              {page === "analytics" && (admin ? <BookingAnalytics request={w.adminRequest} /> : <Empty title="Workspace admin access required" />)}
+              {page === "invitations" && (admin ? <WorkspaceInvitations request={w.adminRequest} canInviteAdmins={w.org.role === "OWNER" || w.user.role === "ADMIN"} /> : <Empty title="Workspace admin access required" />)}
+              {page === "platform" && (w.live && w.user.role === "ADMIN" ? <PlatformAdmin request={w.adminRequest} /> : <Empty title="Platform admin access required" />)}
               {page === "members" && (admin ? (
                 <WorkspaceMembers
                   listMembers={w.listMembers}
